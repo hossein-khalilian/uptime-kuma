@@ -6,6 +6,7 @@ const { games } = require("gamedig");
 const { testChrome } = require("../monitor-types/real-browser-monitor-type");
 const fsAsync = require("fs").promises;
 const path = require("path");
+const axios = require("axios");
 
 /**
  * Get a game list via GameDig
@@ -139,6 +140,33 @@ module.exports.generalSocketHandler = (socket, server) => {
             server.disconnectAllSocketClients(socket.userID, socket.id);
         } catch (e) {
             log.warn("disconnectAllSocketClients", e.message);
+        }
+    });
+
+    socket.on("baleGetUpdates", async (botToken, callback) => {
+        try {
+            checkLogin(socket);
+
+            if (!botToken) {
+                throw new Error("Bale bot token is required.");
+            }
+
+            const response = await axios.get(`https://tapi.bale.ai/bot${botToken}/getUpdates`, {
+                timeout: 10000,
+                headers: {
+                    accept: "application/json",
+                },
+            });
+
+            callback({
+                ok: true,
+                data: response.data,
+            });
+        } catch (e) {
+            callback({
+                ok: false,
+                msg: e.response?.data?.description || e.message,
+            });
         }
     });
 };
